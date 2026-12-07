@@ -33,7 +33,7 @@ export function SharedLists() {
       )}
       <h2 className="section-h"><Icon name="users" size={16} />Lists</h2>
       {shared.length === 0 ? <Empty icon="users" title="Nobody shared a list with you yet">When someone on this box shares a wishlist with you it appears here.</Empty>
-        : <div className="list-grid">{shared.map((l: List) => <ListTile key={l.id} l={l} to={`/shared/${l.id}`} />)}</div>}
+        : <div className="list-grid">{shared.map((l: List) => <ListTile key={l.id} l={l} to={l.role === 'collab' ? `/lists/${l.id}` : `/shared/${l.id}`} />)}</div>}
     </>
   )
 }

@@ -59,7 +59,7 @@ export function WishModal({ wish, lists, listId, fromLink, initialURL = '', init
       onSaved(w)
     } catch (e) { toast((e as Error).message, 'err') } finally { setBusy(false) }
   }
-  const listOpts = own.map(l => ({ value: String(l.id), label: `${l.emoji ? l.emoji + ' ' : ''}${l.name}`, group: l.kind === 'gifts' ? 'Gift ideas' : 'My wishlists', hint: l.recipient }))
+  const listOpts = own.map(l => ({ value: String(l.id), label: `${l.emoji ? l.emoji + ' ' : ''}${l.name}`, group: l.role === 'collab' ? `Planning with ${l.owner}` : l.kind === 'gifts' ? 'Gift ideas' : 'My wishlists', hint: l.recipient }))
   return (
     <Modal title={wish ? 'Edit wish' : fromLink ? 'Add from a link' : 'Add a wish'} onClose={onClose} size="lg">
       <form onSubmit={submit} className="grid" style={{ gap: 14 }}>
@@ -312,7 +312,40 @@ export function Handoff({ w }: { w: Wish }) {
 
 // ---------- sharing a list ----------
 
-export function ShareModal({ list, onClose, onChanged }: { list: List; onClose: () => void; onChanged: () => void }) {
+export function ShareModal(props: { list: List; onClose: () => void; onChanged: () => void }) {
+  return props.list.kind === 'gifts' ? <CoPlannerModal {...props} /> : <WishlistShareModal {...props} />
+}
+
+/** Fork: a gift list is never shown to givers; it can take a co-planner, who
+ *  sees and changes everything the owner does (prices, notes, bought, budget). */
+function CoPlannerModal({ list, onClose, onChanged }: { list: List; onClose: () => void; onChanged: () => void }) {
+  const { users, user } = useApp()
+  const { toast } = useToast()
+  const [shares, setShares] = useState<Share[]>([])
+  const [person, setPerson] = useState('')
+  const load = () => api.get<Share[]>(`${V1}/lists/${list.id}/shares`).then(setShares).catch(e => toast((e as Error).message, 'err'))
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const people = shares.filter(s => s.kind === 'collab')
+  const run = async (fn: () => Promise<unknown>, msg?: string) => { try { await fn(); await load(); onChanged(); if (msg) toast(msg) } catch (e) { toast((e as Error).message, 'err') } }
+  const others = users.filter(u => u.id !== user?.id && !people.some(p => p.user_id === u.id))
+  return (
+    <Modal title={`Plan “${list.name}” together`} onClose={onClose}>
+      <div className="grid" style={{ gap: 16 }}>
+        <div className="callout info"><Icon name="users" size={15} /><span>A <b>co-planner sees purchases</b>: every idea, price, note, what is bought and what was spent against the budget. They can add ideas, edit them and mark them bought; you both see the same list. You stay the owner: only you can rename, archive, delete or share it.</span></div>
+        <p className="muted small">Gift lists have no share link, and a person this list is for{list.recipient ? ` (${list.recipient})` : ''} cannot be added.</p>
+        <section className="grid" style={{ gap: 8 }}>
+          <h4>Co-planners</h4>
+          {people.map(p => <div key={p.id} className="row"><span className="grow"><b>{p.user_name || p.user_email}</b> <span className="muted small">{p.user_email}</span></span><button type="button" className="btn sm ghost danger-text" onClick={() => run(() => api.del(`${V1}/lists/${list.id}/shares/${p.id}`), 'Removed')}>Remove</button></div>)}
+          {others.length > 0 ? <div className="row"><Select value={person} onChange={setPerson} options={others.map(u => ({ value: String(u.id), label: u.name || u.email, hint: u.email }))} placeholder="Add a co-planner…" /><button type="button" className="btn" disabled={!person} onClick={() => { const id = Number(person); setPerson(''); run(() => api.post(`${V1}/lists/${list.id}/shares`, { kind: 'collab', user_id: id }), 'Co-planner added') }}>Add</button></div>
+            : people.length === 0 && <p className="muted small">Nobody else has an account here yet.</p>}
+        </section>
+        <div className="form-actions"><span className="spacer" /><button type="button" className="btn primary" onClick={onClose}>Done</button></div>
+      </div>
+    </Modal>
+  )
+}
+
+function WishlistShareModal({ list, onClose, onChanged }: { list: List; onClose: () => void; onChanged: () => void }) {
   const { users, user } = useApp()
   const { toast } = useToast()
   const [shares, setShares] = useState<Share[]>([])

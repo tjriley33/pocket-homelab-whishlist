@@ -76,7 +76,7 @@ function ListGroup({ title, lists, onNavigate, add, addLabel, empty, shared }: {
         ? <p className="sb-empty">{empty} {add && <button type="button" className="link-btn" onClick={add}>Start one</button>}</p>
         : <ul className="cal-list">{lists.map(l => (
           <li key={l.id} className="cal-row sb-row">
-            <NavLink to={shared ? `/shared/${l.id}` : `/lists/${l.id}`} onClick={onNavigate} className={({ isActive }) => `cal-check ${isActive ? 'is-active' : ''}`} title={[l.name, l.recipient, l.owner && shared ? `from ${l.owner}` : ''].filter(Boolean).join(' · ')}>
+            <NavLink to={shared && l.role !== 'collab' ? `/shared/${l.id}` : `/lists/${l.id}`} onClick={onNavigate} className={({ isActive }) => `cal-check ${isActive ? 'is-active' : ''}`} title={[l.name, l.recipient, l.owner && shared ? `from ${l.owner}` : ''].filter(Boolean).join(' · ')}>
               <span className={`sb-ico ${l.emoji ? 'emoji' : ''}`}>{l.emoji || <Icon name={KIND_ICON[l.kind] || 'heart'} size={13} />}</span>
               <span className="cal-name ellipsis">{shared ? `${l.owner}: ${l.name}` : l.name}</span>
               {l.drops > 0 && !shared && <span className="badge accent" title={`${l.drops} at your target price`}>{l.drops}</span>}

@@ -35,6 +35,9 @@ export function useCrumb(title: string | undefined) {
 
 /** The lists, for every page that needs them (pickers, the sidebar). */
 const ListsCtx = createContext<{ lists: List[]; shared: List[]; reload: () => void }>({ lists: [], shared: [], reload: () => {} })
+
+/** Fork: lists a wish can go on — my own plus gift lists I co-plan. */
+export function planLists(lists: List[], shared: List[]): List[] { return [...lists, ...shared.filter(l => l.role === 'collab')] }
 export const useLists = () => useContext(ListsCtx)
 
 export type CreateKind = 'wish' | 'link' | 'hunt' | 'list' | 'gifts'
@@ -94,7 +97,7 @@ export default function Layout() {
   const create = (k: CreateKind) => { closeDrawer(); setModal(k) }
   const createRef = useRef(create)
   createRef.current = create
-  const currentList = (() => { const m = loc.pathname.match(/^\/lists\/(\d+)/); const id = m ? Number(m[1]) : 0; return lists.find(l => l.id === id) })()
+  const currentList = (() => { const m = loc.pathname.match(/^\/lists\/(\d+)/); const id = m ? Number(m[1]) : 0; return planLists(lists, shared).find(l => l.id === id) })()
 
   useEffect(() => {
     const open = () => setShortcuts(true)
@@ -172,9 +175,9 @@ export default function Layout() {
           {fabMenu && <Menu anchor={fabMenu} align="right" items={createItems(create)} onClose={() => setFabMenu(null)} width={250} />}
           {palette && <CommandPalette onClose={() => setPalette(false)} commands={commands} lists={lists} />}
           {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
-          {(modal === 'wish' || modal === 'link') && <WishModal lists={lists} listId={defaultList} fromLink={modal === 'link'} initialURL={sharedURL} initialTitle={loc.pathname === '/add' ? sp.get('title') || '' : ''}
+          {(modal === 'wish' || modal === 'link') && <WishModal lists={planLists(lists, shared)} listId={defaultList} fromLink={modal === 'link'} initialURL={sharedURL} initialTitle={loc.pathname === '/add' ? sp.get('title') || '' : ''}
             onClose={closeModal} onSaved={w => { done(); navigate(`/lists/${w.list_id}`) }} />}
-          {modal === 'hunt' && <HuntModal lists={lists} listId={defaultList} onClose={closeModal} onStarted={w => { done(); navigate(`/wishes/${w.id}`) }} />}
+          {modal === 'hunt' && <HuntModal lists={lists} listId={lists.some(l => l.id === defaultList) ? defaultList : undefined} onClose={closeModal} onStarted={w => { done(); navigate(`/wishes/${w.id}`) }} />}
           {(modal === 'list' || modal === 'gifts') && <ListModal kind={modal === 'gifts' ? 'gifts' : 'mine'} onClose={closeModal} onSaved={l => { done(); navigate(`/lists/${l.id}`) }} />}
         </div>
       </ListsCtx.Provider>

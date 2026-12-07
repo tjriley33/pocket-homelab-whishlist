@@ -6,7 +6,7 @@ import type { Kind, List, Wish } from '../lib/types'
 import { Confirm, Empty, Loading, MenuButton, useAsync, useToast } from '../components/ui'
 import { Select } from '../components/Select'
 import { Icon, KIND_ICON } from '../components/icons'
-import { announceChange, openCreate, useCrumb, useLists, useOnChange } from '../components/Layout'
+import { announceChange, openCreate, planLists, useCrumb, useLists, useOnChange } from '../components/Layout'
 import { ListModal, ShareModal, WishModal } from '../components/forms'
 import { useMoney, WishCard } from '../components/wish'
 
@@ -31,7 +31,7 @@ function OwnList({ id }: { id: number }) {
   const navigate = useNavigate()
   const { toast } = useToast()
   const money = useMoney()
-  const { lists } = useLists()
+  const { lists, shared } = useLists()
   const [sp, setSp] = useSearchParams()
   const sort = sp.get('sort') || ''
   const show = sp.get('show') || 'wanted'
@@ -48,6 +48,7 @@ function OwnList({ id }: { id: number }) {
   if (!data) return null
   const { list: l, wishes } = data
   const gifts = l.kind === 'gifts'
+  const owner = l.role !== 'collab' // fork: a co-planner plans, the owner keeps the list
   const wanted = wishes.filter(w => w.status === 'wanted')
   const bought = wishes.filter(w => w.status === 'bought')
   const shown = show === 'bought' ? bought : wanted
@@ -69,18 +70,19 @@ function OwnList({ id }: { id: number }) {
             {l.shared && <span><Icon name="share" size={13} />shared{l.show_reserved && l.reserved ? ` · ${l.reserved} reserved` : ''}</span>}
           </div>
           {l.description && <p className="muted mt-sm" style={{ maxWidth: 680 }}>{l.description}</p>}
+          {!owner && <div className="callout info mt-sm" style={{ maxWidth: 680 }}><Icon name="users" size={15} /><span>You are planning this with {l.owner}: you both see every idea, price and purchase, and what you change shows for them too.</span></div>}
         </div>
         <div className="actions">
           <button type="button" className="btn primary" onClick={() => openCreate('link')}><Icon name="link" size={15} />Add from a link</button>
           <button type="button" className="btn" onClick={() => setAdd(true)}><Icon name="plus" size={15} />Add</button>
-          {!gifts && <button type="button" className="btn" onClick={() => setShare(true)}><Icon name="share" size={15} />Share</button>}
-          <MenuButton label="List options" align="right" items={[
+          {owner && <button type="button" className="btn" onClick={() => setShare(true)} title={gifts ? 'Add a co-planner (sees purchases)' : undefined}><Icon name="share" size={15} />{gifts ? 'Co-planner' : 'Share'}</button>}
+          {owner && <MenuButton label="List options" align="right" items={[
             { label: 'Edit list', icon: 'edit', onSelect: () => setEdit(true) },
             ...(!gifts && l.share_url ? [{ label: 'Open the shared page', icon: 'external', onSelect: () => window.open(l.share_url, '_blank') }] : []),
             { label: l.archived ? 'Unarchive' : 'Archive', icon: 'archive', onSelect: archive },
             'sep',
             { label: 'Delete list…', icon: 'trash', danger: true, onSelect: () => setDel(true) },
-          ]}><Icon name="more" size={18} /></MenuButton>
+          ]}><Icon name="more" size={18} /></MenuButton>}
         </div>
       </div>
       <div className="toolbar">
@@ -96,7 +98,7 @@ function OwnList({ id }: { id: number }) {
       </Empty> : <div className="wish-grid">{shown.map(w => <WishCard key={w.id} w={w} onOpen={() => navigate(`/wishes/${w.id}`)} />)}</div>}
       {edit && <ListModal list={l} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); announceChange() }} />}
       {share && <ShareModal list={l} onClose={() => { setShare(false); reload() }} onChanged={announceChange} />}
-      {add && <WishModal lists={lists} listId={l.id} onClose={() => setAdd(false)} onSaved={() => { setAdd(false); reload(); announceChange() }} />}
+      {add && <WishModal lists={planLists(lists, shared)} listId={l.id} onClose={() => setAdd(false)} onSaved={() => { setAdd(false); reload(); announceChange() }} />}
       {del && <Confirm title={`Delete “${l.name}”?`} confirmLabel="Delete" message={`Its ${wishes.length} wishes go with it${l.shared ? ', and the people you shared it with lose it (their reservations too)' : ''}. Rows already filed in Inventory, Money or Split stay there.`} onCancel={() => setDel(false)} onConfirm={remove} />}
     </>
   )

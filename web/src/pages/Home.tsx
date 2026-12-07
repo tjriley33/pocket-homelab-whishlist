@@ -69,7 +69,7 @@ export default function Home() {
             <div className="inline-list">{openRes.slice(0, 6).map(r => <Link key={r.id} className="li" to={`/shared/${r.list_id}`}><Icon name="gift" size={15} /><span className="grow"><b>{r.wish_title}</b> <span className="muted small">for {r.owner}</span></span>{r.quantity > 1 && <span className="muted small">× {r.quantity}</span>}</Link>)}</div>
           </Card>}
           {data.shared.length > 0 && <Card title={<><Icon name="users" size={16} />Shared with you</>}>
-            <div className="inline-list">{data.shared.map(l => <Link key={l.id} className="li" to={`/shared/${l.id}`}><span>{l.emoji || '🎁'}</span><span className="grow"><b>{l.name}</b> <span className="muted small">· {l.owner}</span></span><span className="muted small">{l.wanted} wishes</span></Link>)}</div>
+            <div className="inline-list">{data.shared.map(l => <Link key={l.id} className="li" to={l.role === 'collab' ? `/lists/${l.id}` : `/shared/${l.id}`}><span>{l.emoji || '🎁'}</span><span className="grow"><b>{l.name}</b> <span className="muted small">· {l.owner}</span></span><span className="muted small">{l.wanted} wishes</span></Link>)}</div>
           </Card>}
           {data.bought.length > 0 && <Card title={<><Icon name="check-circle" size={16} />Recently bought</>} actions={<Link className="btn ghost sm" to="/wishes?view=bought">All</Link>}>
             <BoughtList items={data.bought} />
@@ -88,7 +88,7 @@ function BoughtList({ items }: { items: HomeData['bought'] }) {
 export function ListTile({ l, to }: { l: List; to: string }) {
   const money = useMoney()
   const sub = l.kind === 'gifts'
-    ? [l.recipient ? `for ${l.recipient}` : '', `${l.wanted} idea${l.wanted === 1 ? '' : 's'}`, l.bought ? `${l.bought} bought` : ''].filter(Boolean).join(' · ')
+    ? [l.recipient ? `for ${l.recipient}` : '', `${l.wanted} idea${l.wanted === 1 ? '' : 's'}`, l.bought ? `${l.bought} bought` : '', l.role === 'collab' ? `with ${l.owner}` : ''].filter(Boolean).join(' · ')
     : [`${l.wanted} wish${l.wanted === 1 ? '' : 'es'}`, l.total ? money(l.total, l.currency) : '', l.shared ? 'shared' : '', l.owner && l.role === 'viewer' ? `from ${l.owner}` : ''].filter(Boolean).join(' · ')
   return (
     <Link className="list-tile" to={to}>

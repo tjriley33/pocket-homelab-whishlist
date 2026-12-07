@@ -6,7 +6,7 @@ import { ago, fmtDate, fmtDateTime } from '../lib/format'
 import { AVAIL, PRIORITY, type PricePoint, type Wish } from '../lib/types'
 import { Card, Confirm, Loading, MenuButton, Spinner, useAsync, useToast } from '../components/ui'
 import { Icon, KIND_ICON } from '../components/icons'
-import { announceChange, useCrumb, useLists, useOnChange } from '../components/Layout'
+import { announceChange, planLists, useCrumb, useLists, useOnChange } from '../components/Layout'
 import { BoughtModal, Handoff, WishModal } from '../components/forms'
 import { Change, PriceChart, PriorityStars, useMoney } from '../components/wish'
 import { DealsCard } from '../components/deals'
@@ -16,7 +16,7 @@ export default function WishPage() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const { settings } = useApp()
-  const { lists } = useLists()
+  const { lists, shared } = useLists()
   const money = useMoney()
   const { data, error, loading, reload, setData } = useAsync(() => api.get<{ wish: Wish; prices: PricePoint[] }>(`${V1}/wishes/${id}`), [id])
   useOnChange(() => { reload() })
@@ -135,7 +135,7 @@ export default function WishPage() {
           </div>
         </div>
       </div>
-      {edit && <WishModal wish={w} lists={lists} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); announceChange() }} />}
+      {edit && <WishModal wish={w} lists={planLists(lists, shared)} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); announceChange() }} />}
       {bought && <BoughtModal wish={w} onClose={() => setBought(false)} onDone={() => { setBought(false); reload(); announceChange() }} />}
       {del && <Confirm title={`Delete “${w.title}”?`} confirmLabel="Delete" message="Its price history goes with it. Anything already filed in Inventory, Money or Split stays there." onCancel={() => setDel(false)} onConfirm={() => run(() => api.del(`${V1}/wishes/${w.id}`), 'Deleted').then(() => navigate(`/lists/${w.list_id}`))} />}
     </>

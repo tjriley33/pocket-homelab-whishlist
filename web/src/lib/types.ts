@@ -38,7 +38,7 @@ export interface List {
   recipient: string; contact_id: number | null; occasion: string; occasion_date: string; budget: number; currency: string
   show_reserved: boolean; archived: boolean; sort_order: number; created_at: string; updated_at: string
   wanted: number; bought: number; total: number; spent: number; shared: boolean; owner: string; cover: string; drops: number; reserved: number
-  role: 'owner' | 'viewer'; share_url: string
+  role: 'owner' | 'viewer' | 'collab'; share_url: string
 }
 
 export interface Wish {
@@ -67,7 +67,7 @@ export const MATCH: Record<string, string> = { exact: 'Exact match', variant: 'V
 
 export interface PricePoint { at: string; price: number; currency: string; source: string }
 
-export interface Share { id: number; list_id: number; kind: 'link' | 'user'; token?: string; user_id: number | null; user_name: string; user_email: string; url?: string; created_at: string }
+export interface Share { id: number; list_id: number; kind: 'link' | 'user' | 'collab'; token?: string; user_id: number | null; user_name: string; user_email: string; url?: string; created_at: string }
 
 export interface Reservation {
   id: number; wish_id: number; list_id: number; name: string; quantity: number; note: string; bought: boolean; created_at: string

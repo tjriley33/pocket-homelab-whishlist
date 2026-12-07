@@ -210,6 +210,9 @@ func (s *Server) handleGetList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.ownerList(ctx, l)
+	if collabFrom(ctx) != nil {
+		l.Role, l.ShareURL = "collab", "" // fork: a co-planner, not the owner
+	}
 	sort := r.URL.Query().Get("sort")
 	ws, err := s.store.ListWishesOn(ctx, l.ID, sort)
 	if err != nil {
@@ -316,17 +319,14 @@ func (s *Server) handleListShares(w http.ResponseWriter, r *http.Request) {
 
 // handleCreateShare makes the secret link ({"kind":"link"}) or shares with a
 // person on the box ({"kind":"user","user_id":N}). Only "mine" lists can be
-// shared: gift ideas for someone else stay private.
+// shared that way: gift ideas for someone else stay private. Fork: a gift list
+// can take a co-planner ({"kind":"collab","user_id":N}), never its recipient.
 func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	me := userFrom(ctx)
 	l, err := s.store.GetList(ctx, me.ID, idParam(r, "id"))
 	if err != nil {
 		s.fail(w, err, "list")
-		return
-	}
-	if l.Kind != store.KindMine {
-		writeErr(w, http.StatusBadRequest, "gift ideas stay private; only your own wishlists can be shared")
 		return
 	}
 	var in struct {
@@ -336,6 +336,14 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+	if l.Kind != store.KindMine && in.Kind != store.ShareKindCollab {
+		writeErr(w, http.StatusBadRequest, "gift ideas stay private; only your own wishlists can be shared")
+		return
+	}
+	if l.Kind == store.KindMine && in.Kind == store.ShareKindCollab {
+		writeErr(w, http.StatusBadRequest, "co-planners are for gift lists; share your own wishlist with a link or a person")
 		return
 	}
 	switch in.Kind {
@@ -366,8 +374,32 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	case store.ShareKindCollab:
+		var u *store.User
+		if in.UserID > 0 {
+			u, err = s.store.GetUser(ctx, in.UserID)
+		} else {
+			u, err = s.store.GetUserByEmail(ctx, strings.ToLower(strings.TrimSpace(in.Email)))
+		}
+		if err != nil {
+			writeErr(w, http.StatusNotFound, "nobody with that account on this box")
+			return
+		}
+		if u.ID == me.ID {
+			writeErr(w, http.StatusBadRequest, "this is your own list")
+			return
+		}
+		if collabRecipientMatch(l, u) {
+			writeErr(w, http.StatusBadRequest, "these gift ideas look like they are for "+firstNonEmpty(u.Name, u.Email)+"; they stay a surprise")
+			return
+		}
+		if err := s.store.ShareWithCollab(ctx, l.ID, u.ID); err != nil {
+			s.fail(w, err, "share")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
-		writeErr(w, http.StatusBadRequest, "kind is link or user")
+		writeErr(w, http.StatusBadRequest, "kind is link, user or collab")
 	}
 }
 
@@ -401,6 +433,7 @@ func (s *Server) handleSharedLists(w http.ResponseWriter, r *http.Request) {
 		}
 		lists[i].Spent, lists[i].Budget = 0, 0
 	}
+	lists = append(lists, s.collabLists(ctx, actorID(ctx))...)
 	writeJSON(w, http.StatusOK, lists)
 }
 

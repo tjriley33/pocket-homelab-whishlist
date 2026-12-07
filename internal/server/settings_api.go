@@ -446,6 +446,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		}
 		shared[i].Role, shared[i].Spent, shared[i].Budget = "viewer", 0, 0
 	}
+	shared = append(shared, s.collabLists(ctx, uid)...)
 	for i := range reserved {
 		reserved[i].Photo = ""
 	}
