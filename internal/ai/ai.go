@@ -57,9 +57,34 @@ func (c *Client) Complete(ctx context.Context, system, user string, jsonMode boo
 	if !c.Configured() {
 		return "", errors.New("AI is not configured")
 	}
+	return c.chat(ctx, []message{{Role: "system", Content: system}, {Role: "user", Content: user}}, jsonMode)
+}
+
+// CompleteImage is Complete with one picture (a data: or https: URL) beside
+// the user text, for vision models on an OpenAI-compatible endpoint (fork).
+func (c *Client) CompleteImage(ctx context.Context, system, user, imageURL string, jsonMode bool) (string, error) {
+	if c.Pocket != nil {
+		return "", errors.New("reading pictures needs an OpenAI-compatible AI endpoint")
+	}
+	if !c.Configured() {
+		return "", errors.New("AI is not configured")
+	}
+	type part struct {
+		Type     string            `json:"type"`
+		Text     string            `json:"text,omitempty"`
+		ImageURL map[string]string `json:"image_url,omitempty"`
+	}
+	msgs := []any{
+		message{Role: "system", Content: system},
+		map[string]any{"role": "user", "content": []part{{Type: "text", Text: user}, {Type: "image_url", ImageURL: map[string]string{"url": imageURL}}}},
+	}
+	return c.chat(ctx, msgs, jsonMode)
+}
+
+func (c *Client) chat(ctx context.Context, messages any, jsonMode bool) (string, error) {
 	body := map[string]any{
 		"model":    c.Model,
-		"messages": []message{{Role: "system", Content: system}, {Role: "user", Content: user}},
+		"messages": messages,
 	}
 	if jsonMode {
 		body["response_format"] = map[string]string{"type": "json_object"}

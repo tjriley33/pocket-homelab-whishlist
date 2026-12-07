@@ -79,6 +79,7 @@ func (s *Server) Router() http.Handler {
 			r.Put("/lists/{id}", s.handleUpdateList)
 			r.Delete("/lists/{id}", s.handleDeleteList)
 			r.With(s.asCollab(listTarget)).Put("/lists/{id}/order", s.handleReorderWishes)
+			r.With(s.asCollab(listTarget)).Post("/lists/{id}/paste", s.handlePaste)
 			r.Get("/lists/{id}/shares", s.handleListShares)
 			r.Post("/lists/{id}/shares", s.handleCreateShare)
 			r.Delete("/lists/{id}/shares/{sid}", s.handleDeleteShare)

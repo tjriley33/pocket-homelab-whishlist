@@ -8,6 +8,8 @@ This fork of [abjelosevic88/pocket-homelab-whishlist](https://github.com/abjelos
 - The owner keeps the list: renaming, archiving, deleting and sharing stay owner-only, and a co-planner cannot move ideas to another list.
 - Guards: link shares and giver-style user shares stay refused for gift lists; co-planners are refused on your own wishlists; a gift list that looks like it is **for** the person (recipient or list name against their name or email) is refused.
 
+- **Paste to add:** every list page has a paste box. Paste (or drop, or pick) a link, a few lines of text, or a picture; `POST /api/v1/lists/{id}/paste` answers with suggested wishes and saves nothing. The page shows them with checkboxes and editable names, then posts the chosen ones to `/wishes`. Links go through the normal page reader; other lines and pictures go to the AI set in Settings (`CompleteImage` sends the picture as an OpenAI-style `image_url` part, so the model must read images). Without the AI each line becomes an idea and pictures are refused. A single item read from a picture gets the picture as its photo. Co-planners can use it too.
+
 ## How it works
 
 - No schema change. A co-planner is a row in `shares` with `kind = 'collab'`. The upstream image ignores these rows, so rolling back to upstream keeps the database working (co-planners simply lose access).
@@ -22,5 +24,7 @@ git fetch upstream --tags
 git rebase upstream/main   # or the release tag
 go test ./... && (cd web && npm run build)
 ```
+
+Paste to add lives in `internal/server/paste.go`, `internal/ai/ai.go` (`CompleteImage`, `chat`) and `web/src/components/paste.tsx`.
 
 Conflicts are most likely in `internal/server/http.go` (route list), `handleCreateShare` in `lists_api.go`, and `web/src/pages/ListPage.tsx`.

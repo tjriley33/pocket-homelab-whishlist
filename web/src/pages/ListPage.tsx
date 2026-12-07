@@ -9,6 +9,7 @@ import { Icon, KIND_ICON } from '../components/icons'
 import { announceChange, openCreate, planLists, useCrumb, useLists, useOnChange } from '../components/Layout'
 import { ListModal, ShareModal, WishModal } from '../components/forms'
 import { useMoney, WishCard } from '../components/wish'
+import { PasteBox } from '../components/paste'
 
 const SORTS = [{ value: '', label: 'Your order' }, { value: 'priority', label: 'Most wanted' }, { value: 'price', label: 'Cheapest' }, { value: 'price_desc', label: 'Dearest' }, { value: 'added', label: 'Newest' }, { value: 'title', label: 'A → Z' }]
 
@@ -85,6 +86,7 @@ function OwnList({ id }: { id: number }) {
           ]}><Icon name="more" size={18} /></MenuButton>}
         </div>
       </div>
+      {!l.archived && <PasteBox list={l} onAdded={() => { reload(); announceChange() }} />}
       <div className="toolbar">
         <div className="segmented sm" role="tablist">
           <button type="button" className={show !== 'bought' ? 'active' : ''} onClick={() => setParam('show', '')}>{gifts ? 'Ideas' : 'Wanted'} <span className="muted">{wanted.length}</span></button>

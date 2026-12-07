@@ -344,3 +344,14 @@ a.occ-row:hover b { color: var(--accent-ink); }
 .price-status > span > svg { flex-shrink: 0; }
 .price-error { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; line-height: 1.45; }
 .price-error > svg { flex-shrink: 0; margin-top: 2px; }
+
+/* fork: paste to add */
+.paste-box { display: grid; gap: 8px; padding: 10px 12px; margin: 0 0 14px; border: 1.5px dashed var(--border); border-radius: var(--radius); background: var(--surface); }
+.paste-box.drag { border-color: var(--accent); background: var(--surface-2); }
+.paste-box textarea { width: 100%; resize: vertical; min-height: 44px; }
+.paste-box.review { border-style: solid; }
+.paste-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.paste-rows li { display: flex; gap: 10px; align-items: center; }
+.paste-rows li.off { opacity: .45; }
+.paste-rows img, .paste-rows .ph { width: 40px; height: 40px; flex: none; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-2); display: grid; place-items: center; color: var(--muted); }
+.paste-rows input:not([type]) { width: 100%; }
