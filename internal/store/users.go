@@ -46,6 +46,11 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (*User, error)
 	return scanUser(s.DB.QueryRowContext(ctx, `SELECT `+userCols+` FROM users WHERE email = ?`, email))
 }
 
+// GetUserByEmailFold finds a user by email, ignoring case (fork: edge auth).
+func (s *Store) GetUserByEmailFold(ctx context.Context, email string) (*User, error) {
+	return scanUser(s.DB.QueryRowContext(ctx, `SELECT `+userCols+` FROM users WHERE lower(email) = lower(?)`, email))
+}
+
 // ListUsers returns all users.
 func (s *Store) ListUsers(ctx context.Context) ([]User, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+userCols+` FROM users ORDER BY id`)

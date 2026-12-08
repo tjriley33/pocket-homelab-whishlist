@@ -10,6 +10,8 @@ This fork of [abjelosevic88/pocket-homelab-whishlist](https://github.com/abjelos
 
 - **Paste to add:** every list page has a paste box. Paste (or drop, or pick) a link, a few lines of text, or a picture; `POST /api/v1/lists/{id}/paste` answers with suggested wishes and saves nothing. The page shows them with checkboxes and editable names, then posts the chosen ones to `/wishes`. Links go through the normal page reader; other lines and pictures go to the AI set in Settings (`CompleteImage` sends the picture as an OpenAI-style `image_url` part, so the model must read images). Without the AI each line becomes an idea and pictures are refused. A single item read from a picture gets the picture as its photo. Co-planners can use it too.
 
+- **Edge sign-in for the native apps:** with `WISHLIST_EDGE_SECRET` set, a request whose `X-Home-Edge` header matches it (constant-time) runs as the existing account whose email equals `Remote-Email` (case ignored). The K10 edge Caddy adds both on `wishlist-api.taylor-riley.com` after Authelia bearer forward-auth and strips `Authorization`, so Taylor and Emily each sign in to the app as themselves. A wrong secret, a missing email or an unknown email is 401, and no account is ever created this way. Without the header, or with the variable empty, auth is upstream's. Code: `internal/server/edge.go`, `GetUserByEmailFold` in `internal/store/users.go`, tests `internal/server/edge_test.go`.
+
 ## How it works
 
 - No schema change. A co-planner is a row in `shares` with `kind = 'collab'`. The upstream image ignores these rows, so rolling back to upstream keeps the database working (co-planners simply lose access).
@@ -27,4 +29,4 @@ go test ./... && (cd web && npm run build)
 
 Paste to add lives in `internal/server/paste.go`, `internal/ai/ai.go` (`CompleteImage`, `chat`) and `web/src/components/paste.tsx`.
 
-Conflicts are most likely in `internal/server/http.go` (route list), `handleCreateShare` in `lists_api.go`, and `web/src/pages/ListPage.tsx`.
+Conflicts are most likely in `internal/server/auth.go` (`resolveAuth` calls `edgeUser` first), `internal/server/http.go` (route list), `handleCreateShare` in `lists_api.go`, and `web/src/pages/ListPage.tsx`.

@@ -30,11 +30,14 @@ type Config struct {
 	AuthMode             string // local | proxy | none
 	AuthProxyHeader      string
 	AuthProxyEmailHeader string
-	SessionTTL           time.Duration
-	SecureCookies        bool
-	AdminEmail           string
-	AdminPassword        string
-	AdminName            string
+	// Fork: shared secret the K10 edge Caddy sends as X-Home-Edge after Authelia
+	// bearer forward-auth; with it, Remote-Email names an existing account. Empty = off.
+	EdgeSecret    string
+	SessionTTL    time.Duration
+	SecureCookies bool
+	AdminEmail    string
+	AdminPassword string
+	AdminName     string
 
 	// Sign in with an OpenID Connect provider. On a box with Pocket Core none
 	// of these are needed: the app uses the client Core issues on registration.
@@ -155,6 +158,7 @@ func Load() (*Config, error) {
 		AuthMode:             strings.ToLower(env("AUTH_MODE", "local")),
 		AuthProxyHeader:      env("AUTH_PROXY_HEADER", "Remote-User"),
 		AuthProxyEmailHeader: env("AUTH_PROXY_EMAIL_HEADER", "Remote-Email"),
+		EdgeSecret:           env("WISHLIST_EDGE_SECRET", ""),
 		SessionTTL:           envDuration("SESSION_TTL", 720*time.Hour),
 		SecureCookies:        envBool("SECURE_COOKIES", false),
 		AdminEmail:           strings.ToLower(env("ADMIN_EMAIL", "")),

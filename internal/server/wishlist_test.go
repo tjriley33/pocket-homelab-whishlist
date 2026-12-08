@@ -81,6 +81,12 @@ func (a *app) call(auth, method, path string, body any) (int, map[string]any, []
 	switch {
 	case strings.HasPrefix(auth, "giver:"):
 		req.Header.Set("X-Giver", strings.TrimPrefix(auth, "giver:"))
+	case strings.HasPrefix(auth, "edge:"): // fork: "edge:<secret>|<email>" as the edge Caddy sends it
+		sec, email, _ := strings.Cut(strings.TrimPrefix(auth, "edge:"), "|")
+		req.Header.Set("X-Home-Edge", sec)
+		if email != "" {
+			req.Header.Set("Remote-Email", email)
+		}
 	case auth != "":
 		req.Header.Set("Authorization", "Bearer "+auth)
 	}

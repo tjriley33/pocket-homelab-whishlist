@@ -61,6 +61,9 @@ func (s *Server) resolveUser(r *http.Request) (*store.User, error) {
 // the app acting for the person.
 func (s *Server) resolveAuth(r *http.Request) (*store.User, string, error) {
 	ctx := r.Context()
+	if u, ok, err := s.edgeUser(r); ok {
+		return u, "", err
+	}
 	tok := ""
 	if h := r.Header.Get("Authorization"); strings.HasPrefix(strings.ToLower(h), "bearer ") {
 		tok = strings.TrimSpace(h[7:])
