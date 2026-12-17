@@ -8,6 +8,7 @@ import './styles/settings.css'
 import { AppProvider, useApp } from './lib/app-context'
 import { Loading, ToastProvider } from './components/ui'
 import Layout from './components/Layout'
+import { AskBubble } from './components/AskBubble'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -54,7 +55,7 @@ function App() {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <ErrorBoundary where="app"><ToastProvider><AppProvider><App /></AppProvider></ToastProvider></ErrorBoundary>
+      <ErrorBoundary where="app"><ToastProvider><AppProvider><App /><AskBubble /></AppProvider></ToastProvider></ErrorBoundary>
     </BrowserRouter>
   </React.StrictMode>,
 )

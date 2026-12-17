@@ -146,3 +146,6 @@
   .page-header h1 { font-size: 19px; }
   .page-header .actions { width: 100%; }
 }
+
+/* Fork: the Ask bubble (AskBubble.tsx) sits above the phone's round New button. */
+@media (max-width: 767px) { :root { --portal-ask-bottom: calc(92px + env(safe-area-inset-bottom)); } }

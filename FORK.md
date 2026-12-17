@@ -12,6 +12,8 @@ This fork of [abjelosevic88/pocket-homelab-whishlist](https://github.com/abjelos
 
 - **Edge sign-in for the native apps:** with `WISHLIST_EDGE_SECRET` set, a request whose `X-Home-Edge` header matches it (constant-time) runs as the existing account whose email equals `Remote-Email` (case ignored). The K10 edge Caddy adds both on `wishlist-api.taylor-riley.com` after Authelia bearer forward-auth and strips `Authorization`, so Taylor and Emily each sign in to the app as themselves. A wrong secret, a missing email or an unknown email is 401, and no account is ever created this way. Without the header, or with the variable empty, auth is upstream's. Code: `internal/server/edge.go`, `GetUserByEmailFold` in `internal/store/users.go`, tests `internal/server/edge_test.go`.
 
+- **Ask bubble:** the admin's pages carry the Ask bubble from taylor-portal (`web/public/portal-nav.js`, copied and versioned by its `scripts/sync-nav.sh`), without the app switcher. Members never load it, and Notes refuses anyone but Taylor. Code: `web/src/components/AskBubble.tsx`.
+
 ## How it works
 
 - No schema change. A co-planner is a row in `shares` with `kind = 'collab'`. The upstream image ignores these rows, so rolling back to upstream keeps the database working (co-planners simply lose access).
