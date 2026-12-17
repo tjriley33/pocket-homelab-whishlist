@@ -48,7 +48,7 @@
     "*{box-sizing:border-box;margin:0;padding:0;}",
     ".pill{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 12px;",
     "border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;",
-    "font:500 14px/1 inherit;font-family:inherit;box-shadow:var(--shadow);transition:background .15s ease,border-color .15s ease;}",
+    "font-family:inherit;font-size:14px;font-weight:500;line-height:1;box-shadow:var(--shadow);transition:background .15s ease,border-color .15s ease;}",
     ".pill:hover{background:var(--bg-hover);border-color:var(--line-hi);}",
     ".pill:focus-visible{outline:2px solid var(--ring);outline-offset:2px;}",
     ".pill svg{color:var(--dot);flex:none;}",
@@ -60,7 +60,7 @@
     // flex:none: in the panel's column the list grows, and without it the
     // filter was squeezed from 32px to 18px tall once the app list got long.
     ".filter{flex:none;width:100%;height:38px;padding:0 14px;margin-bottom:6px;border-radius:999px;",
-    "border:1px solid var(--line);background:var(--bg-hover);color:var(--fg);font:400 14px/1 inherit;font-family:inherit;outline:none;}",
+    "border:1px solid var(--line);background:var(--bg-hover);color:var(--fg);font-family:inherit;font-size:14px;outline:none;}",
     ".filter::placeholder{color:var(--muted);}",
     ".filter:focus{border-color:var(--line-hi);background:var(--bg);box-shadow:0 0 0 3px #f2704033;}",
     ".list{overflow-y:auto;display:flex;flex-direction:column;gap:2px;min-height:0;scrollbar-width:thin;}",
@@ -73,18 +73,31 @@
     ".empty{padding:10px;color:var(--muted);}",
     ".badge{margin-left:auto;font:500 10.5px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.02em;",
     "padding:4px 7px;border-radius:999px;background:var(--bg-hover);color:var(--muted);}",
-    // The bell sits beside the pill and links to the brief's notifications page.
+    // The bell sits beside the pill and opens the notifications dropdown.
     ".bar{display:flex;align-items:center;gap:8px;}",
     ".bell{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;",
-    "width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--bg);",
+    "width:38px;height:38px;padding:0;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;",
     "color:var(--fg);text-decoration:none;box-shadow:var(--shadow);transition:background .15s ease,border-color .15s ease;}",
     ".bell:hover{background:var(--bg-hover);border-color:var(--line-hi);}",
     ".bell:focus-visible{outline:2px solid var(--ring);outline-offset:2px;}",
     ".count{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 5px;",
     "border-radius:999px;background:#f27040;color:#30221c;font-size:10.5px;font-weight:600;",
     "line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--bg);}",
+    // The count could not be read, which is not the same as none.
+    ".count.unknown{background:var(--bg);color:var(--muted);border:1px solid var(--line-hi);line-height:16px;}",
+    ".notes{position:absolute;top:46px;left:0;width:min(384px,calc(100vw - 24px));height:min(72vh,560px);overflow:hidden;",
+    "border-radius:18px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--shadow);}",
+    ".notes iframe{display:block;width:100%;height:100%;border:0;background:transparent;}",
+    ".wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;",
+    "padding:28px;text-align:center;background:var(--bg);color:var(--muted);}",
+    ".wait a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;",
+    "border:1px solid var(--line-hi);color:var(--fg);font-weight:500;text-decoration:none;}",
+    ".wait a:focus-visible{outline:2px solid var(--ring);outline-offset:2px;}",
     "[hidden]{display:none!important;}",
     "@media (prefers-reduced-motion:reduce){.pill,.bell{transition:none;}}",
+    // Fingers get 44px, and 16px in the filter so iPhone does not zoom the page into it.
+    "@media (pointer:coarse){.pill,.bell,.filter,a.item{height:44px;min-height:44px;}.bell{width:44px;}",
+    ".filter{font-size:16px;}.panel,.notes{top:52px;}}",
     // Phones: the page uses the full width, so there is no free margin to float
     // over -- every one of these apps puts a title or a search box at top-left.
     // Join the flow instead and push the page down by exactly the pill's height.
@@ -99,6 +112,7 @@
     ".pill{position:static;}",
     ".panel{position:absolute;top:100%;left:max(12px,env(safe-area-inset-left));",
     "width:min(300px,calc(100vw - 24px));}",
+    ".notes{top:100%;left:max(12px,env(safe-area-inset-left));height:min(72dvh,560px);}",
     "}"
   ].join("");
 
@@ -183,7 +197,7 @@
     pill.className = "pill";
     pill.type = "button";
     pill.style.setProperty("--dot", accent);
-    pill.setAttribute("aria-haspopup", "menu");
+    pill.setAttribute("aria-haspopup", "dialog");
     pill.setAttribute("aria-expanded", "false");
     pill.setAttribute("aria-label", "Switch application. Currently " + label);
     pill.innerHTML = iconSvg(glyph, 15) +
@@ -193,11 +207,14 @@
     bar.appendChild(pill);
     root.appendChild(bar);
     // notify="off" opts a page out of the bell.
-    if ((self.getAttribute("notify") || "").toLowerCase() !== "off") mountBell(bar);
+    var notes = (self.getAttribute("notify") || "").toLowerCase() === "off" ? null :
+      mountBell(self, root, bar, function () { if (!panel.hidden) close(false); });
 
     var panel = document.createElement("div");
     panel.className = "panel";
-    panel.setAttribute("role", "menu");
+    // Not a "menu": it holds a text field and plain links.
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Apps");
     panel.hidden = true;
     root.appendChild(panel);
 
@@ -232,7 +249,6 @@
       var a = document.createElement("a");
       a.className = "item" + (isCurrent ? " active" : "");
       a.href = app.url;
-      a.setAttribute("role", "menuitem");
       if (isCurrent) a.setAttribute("aria-current", "page");
       a.style.setProperty("--i", app.accent);
       var badge = isCurrent ? '<span class="badge">current</span>' : "";
@@ -260,6 +276,7 @@
     }
 
     function open() {
+      if (notes) notes.close(false);
       panel.hidden = false;
       pill.setAttribute("aria-expanded", "true");
       filter.value = "";
@@ -298,12 +315,29 @@
       }
     });
 
-    root.addEventListener("keydown", function (e) {
+    panel.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var shown = links.filter(function (a) { return !a.hidden; });
+      if (!shown.length) return;
+      e.preventDefault();
+      var at = shown.indexOf(root.activeElement), next = at + (e.key === "ArrowDown" ? 1 : -1);
+      // Up from the first app returns to the filter; the ends do not wrap.
+      if (at === 0 && next < 0) filter.focus();
+      else shown[Math.max(0, Math.min(shown.length - 1, next))].focus();
+    });
+
+    // Tabbing past either end closes the list instead of leaving it over the page.
+    root.addEventListener("focusout", function (e) {
+      if (panel.hidden || !e.relatedTarget) return;
+      if (!panel.contains(e.relatedTarget) && e.relatedTarget !== pill) close(false);
+    });
+
+    document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !panel.hidden) {
         e.stopPropagation();
         close(true);
       }
-    });
+    }, true);
 
     // Notes has its own bubble; ask="off" opts any other page out.
     var askOff = (self.getAttribute("ask") || "").toLowerCase() === "off";
@@ -312,63 +346,153 @@
 
   // ---------- Notifications bell, in every app ----------
   //
-  // A link to the brief's notifications page (https://brief.taylor-riley.com/n)
-  // with a red unread count. The count comes from a hidden frame of /n/badge on
-  // the brief's own origin, behind its own Access login, which posts
-  // {type: "portal-notify", unread, latest} to this page; the badge page allows
-  // only taylor-riley.com pages to frame it. Anywhere else (a LAN IP, a tailnet
-  // name) the bell is a plain link with no count. Refreshed every 2 minutes
-  // while the page is visible, and whenever it becomes visible again.
+  // The bell opens a dropdown under itself, so a look at the alerts never leaves the
+  // app. The list is a frame of /n/panel on the brief's own origin, behind its own
+  // Access login (tayloros tools/notice_panel.py): this script never sees an alert's
+  // text, and no app's policy has to change to carry a new kind of alert.
+  //
+  // The red count comes from a hidden frame of /n/badge on the same origin, every 2
+  // minutes while the page is visible. Both frames post {type: "portal-notify…"} here;
+  // both may be framed only by taylor-riley.com pages. Anywhere else (a LAN IP, a
+  // tailnet name) the bell is a plain link to the full list with no count.
   var BRIEF = "https://brief.taylor-riley.com";
   var BELL_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
     'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M10.268 21a2 2 0 0 0 3.464 0"/>' +
     '<path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>';
 
-  function mountBell(bar) {
-    var bell = document.createElement("a");
+  /** Adds the bell to the bar; returns {close} for the app switcher, which shares the space. */
+  function mountBell(self, root, bar, closeSwitcher) {
+    var framable = location.protocol === "https:" && /(^|\.)taylor-riley\.com$/.test(location.hostname);
+    var bell = document.createElement(framable ? "button" : "a");
     bell.className = "bell";
-    bell.href = BRIEF + "/n";
     bell.setAttribute("aria-label", "Notifications");
     bell.title = "Notifications";
     bell.innerHTML = BELL_ICON;
+    bar.appendChild(bell);
+    if (!framable) {
+      bell.href = BRIEF + "/n";
+      return { close: function () {} };
+    }
+    bell.type = "button";
+    bell.setAttribute("aria-haspopup", "dialog");
+    bell.setAttribute("aria-expanded", "false");
     var count = document.createElement("span");
     count.className = "count";
     count.hidden = true;
     bell.appendChild(count);
-    bar.appendChild(bell);
 
-    if (location.protocol !== "https:" || !/(^|\.)taylor-riley\.com$/.test(location.hostname)) return;
+    var drop = document.createElement("div");
+    drop.className = "notes";
+    drop.setAttribute("role", "dialog");
+    drop.setAttribute("aria-label", "Notifications");
+    drop.hidden = true;
+    root.appendChild(drop);
 
-    var frame = null;
+    var badge = null, badgeTimer = null, list = null, timer = null, byKey = false;
+
     function show(n, latest) {
       n = Math.max(0, parseInt(n, 10) || 0);
       count.hidden = n === 0;
+      count.classList.remove("unknown");
       count.textContent = n > 9 ? "9+" : String(n);
-      bell.setAttribute("aria-label", n ? n + " unread notification" + (n === 1 ? "" : "s") : "Notifications");
-      bell.title = n ? n + " unread" + (latest ? ". Latest: " + latest : "") : "Notifications";
+      bell.setAttribute("aria-label", n ? n + " new notification" + (n === 1 ? "" : "s") : "Notifications");
+      bell.title = n ? n + " new" + (latest ? ". Latest: " + latest : "") : "Notifications";
     }
+    function unknown() {
+      dropBadge();
+      count.hidden = false;
+      count.classList.add("unknown");
+      count.textContent = "?";
+      bell.setAttribute("aria-label", "Notifications, count unavailable");
+      bell.title = "The count couldn\u2019t load. Open to sign in.";
+    }
+    function dropBadge() { clearTimeout(badgeTimer); if (badge) badge.remove(); badge = null; }
     function refresh() {
-      if (frame) frame.remove();
-      frame = document.createElement("iframe");
-      frame.src = BRIEF + "/n/badge?t=" + Date.now();
-      frame.tabIndex = -1;
-      frame.setAttribute("aria-hidden", "true");
-      frame.style.cssText = "position:absolute;width:0;height:0;border:0;visibility:hidden;";
-      bar.appendChild(frame);
+      // While the list is open the count is already being cleared.
+      if (!drop.hidden) return;
+      dropBadge();
+      badge = document.createElement("iframe");
+      badge.src = BRIEF + "/n/badge?t=" + Date.now();
+      badge.tabIndex = -1;
+      badge.setAttribute("aria-hidden", "true");
+      badge.style.cssText = "position:absolute;width:0;height:0;border:0;visibility:hidden;";
+      bar.appendChild(badge);
+      // A login page never answers.
+      badgeTimer = setTimeout(unknown, 15000);
     }
+
+    function wait(html) {
+      var w = drop.querySelector(".wait");
+      if (w) w.remove();
+      if (!html) return;
+      w = document.createElement("div");
+      w.className = "wait";
+      w.innerHTML = html;
+      drop.appendChild(w);
+    }
+    function failed() {
+      // Usually an expired login: Access cannot sign in inside a frame, a visit renews it.
+      wait('<p>Notifications couldn\u2019t load here.</p><a href="' + BRIEF + '/n">Open notifications</a>');
+      drop.querySelector(".wait a").focus();
+    }
+    function open() {
+      closeSwitcher();
+      dropBadge();
+      drop.hidden = false;
+      bell.setAttribute("aria-expanded", "true");
+      wait("<p>Loading\u2026</p>");
+      // A new frame each time: the list is never older than the tap that opened it.
+      list = document.createElement("iframe");
+      list.title = "Notifications";
+      list.src = BRIEF + "/n/panel?theme=" + (self.getAttribute("data-theme") === "light" ? "light" : "dark");
+      drop.insertBefore(list, drop.firstChild);
+      timer = setTimeout(failed, 10000);
+      document.addEventListener("click", onOutside, true);
+    }
+    function close(refocus) {
+      if (drop.hidden) return;
+      drop.hidden = true;
+      clearTimeout(timer);
+      if (list) list.remove();
+      list = null;
+      bell.setAttribute("aria-expanded", "false");
+      document.removeEventListener("click", onOutside, true);
+      if (refocus) bell.focus();
+    }
+    function onOutside(e) {
+      var path = e.composedPath ? e.composedPath() : [];
+      if (path.indexOf(self) === -1) close(false);
+    }
+
+    bell.addEventListener("click", function (e) { byKey = e.detail === 0; if (drop.hidden) open(); else close(true); });
+    // The frame handles Escape itself while it has the focus; this covers the rest of the page.
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !drop.hidden) { e.stopPropagation(); close(true); }
+    }, true);
+
     window.addEventListener("message", function (e) {
-      // Only the frame we made, from the brief's origin, is listened to.
-      if (!frame || e.source !== frame.contentWindow || e.origin !== BRIEF) return;
+      // Only the two frames made here, from the brief's origin, are listened to.
+      if (e.origin !== BRIEF) return;
       var d = e.data || {};
-      if (d.type !== "portal-notify") return;
-      show(d.unread, d.latest);
-      frame.remove();
-      frame = null;
+      if (badge && e.source === badge.contentWindow) {
+        if (d.type !== "portal-notify") return;
+        show(d.unread, d.latest);
+        dropBadge();
+      } else if (list && e.source === list.contentWindow) {
+        if (d.type === "portal-notify:ready") {
+          clearTimeout(timer);
+          wait("");
+          list.focus();
+          list.contentWindow.postMessage({ type: "portal-notify:focus", ring: byKey }, BRIEF);
+        } else if (d.type === "portal-notify") show(d.unread, "");
+        else if (d.type === "portal-notify:close") close(d.refocus === true);
+      }
     });
     refresh();
     setInterval(function () { if (!document.hidden) refresh(); }, 120000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+    return { close: close };
   }
 
   // ---------- Ask the vault, in every app ----------
