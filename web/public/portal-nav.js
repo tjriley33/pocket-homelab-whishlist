@@ -117,9 +117,13 @@
     ":host{position:relative!important;display:block!important;top:auto;left:auto;",
     "padding:calc(10px + env(safe-area-inset-top)) 0 6px max(12px,env(safe-area-inset-left))!important;}",
     ".pill{position:static;}",
+    // Widths come from the host's own box, not 100vw: with an always-visible
+    // scrollbar 100vw counts the scrollbar too, and the dropdown ran 3px past
+    // a 375px screen, so the page scrolled sideways.
     ".panel{position:absolute;top:100%;left:max(12px,env(safe-area-inset-left));",
-    "width:min(300px,calc(100vw - 24px));}",
-    ".notes{top:100%;left:max(12px,env(safe-area-inset-left));height:min(72dvh,560px);}",
+    "width:min(300px,calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right))));}",
+    ".notes{top:100%;left:max(12px,env(safe-area-inset-left));height:min(72dvh,560px);",
+    "width:min(384px,calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right))));}",
     ".bell.ask{display:inline-flex;}",
     "}"
   ].join("");
